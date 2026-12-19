@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.env.backup*
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
+venv/
+uploads/
+browser-fixtures/
+*.zip
+.streamlit/secrets.toml
