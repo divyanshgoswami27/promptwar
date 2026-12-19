@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git
+.worktrees
+.venv
+venv
+__pycache__
+.pytest_cache
+uploads
+browser-fixtures
+*.zip

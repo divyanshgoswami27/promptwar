@@ -20,3 +20,30 @@ class EvidenceIndex:
             words=set(re.findall(r"\w+",r["text"].lower())); score=len(terms&words)/(math.sqrt(len(terms)*len(words))+1e-9)
             if score: ranked.append((r,score))
         return sorted(ranked,key=lambda x:x[1],reverse=True)[:k]
+
+    def search_for_planning(self,max_records=30,max_chars=18000):
+        """Select balanced evidence across sources; avoids query-term filtering away journal prose."""
+        if not self.records:return []
+        groups={}
+        for record in self.records:
+            groups.setdefault(record.get("source","unknown"),[]).append(record)
+        selected=[]
+        depth=0
+        while len(selected)<max_records:
+            added=False
+            for source_records in groups.values():
+                if depth<len(source_records) and len(selected)<max_records:
+                    selected.append(source_records[depth]); added=True
+            if not added:break
+            depth+=1
+        result=[]; used=0
+        for record in selected:
+            remaining=max_chars-used
+            if remaining<=0:break
+            snippet=record.get("text","")[:remaining]
+            if not snippet.strip():continue
+            bounded=dict(record)
+            bounded["text"]=snippet
+            result.append((bounded,1.0))
+            used+=len(snippet)
+        return result

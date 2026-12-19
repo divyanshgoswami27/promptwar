@@ -11,3 +11,5 @@ uploads/
 browser-fixtures/
 *.zip
 .streamlit/secrets.toml
+.vercel/
+node_modules/

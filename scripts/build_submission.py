@@ -3,8 +3,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"yearlens-ai-submission.zip"
-INCLUDE=["app.py","requirements.txt","README.md",".env.example",".gitignore","core","ui","scripts","tests"]
-EXCLUDE={"__pycache__",".pytest_cache",".venv","venv",".git","browser-fixtures"}
+INCLUDE=["app.py","asgi.py","requirements.txt","README.md",".python-version",".vercelignore",".env.example",".gitignore","core","ui","scripts","tests"]
+EXCLUDE={"__pycache__",".pytest_cache",".venv","venv",".git",".vercel","browser-fixtures"}
 files=[]
 for item in INCLUDE:
  p=ROOT/item
