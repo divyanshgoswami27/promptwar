@@ -1,7 +1,6 @@
 import os
 import hashlib
 import json
-import time
 import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
@@ -13,7 +12,6 @@ from core.insights import answer_question, is_provider_error, make_plan
 from core.providers.nvidia_decider import assess_plan
 from core.report import build_report
 from core.retrieval import EvidenceIndex
-from core.admin_auth import authenticate, credentials_ready, session_valid
 from core import vercel_storage
 from ui.components import (
     inject_styles,
@@ -47,46 +45,12 @@ def clear_private_session():
         st.session_state.pop(key, None)
 
 
-def require_admin():
-    current = st.session_state.get("yearlens_admin_session")
-    if current and not session_valid(current):
-        clear_private_session()
-        st.session_state.pop("yearlens_admin_session", None)
-        st.session_state["auth_notice"] = "Your session expired. Sign in again to continue."
-    if st.session_state.get("yearlens_admin_session") and session_valid(st.session_state["yearlens_admin_session"]):
-        st.sidebar.caption("Signed in as admin")
-        if st.sidebar.button("Sign out", key="yearlens_signout"):
-            clear_private_session()
-            st.session_state.pop("yearlens_admin_session", None)
-            st.rerun()
-        return
-    if not credentials_ready():
-        if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
-            render_brand_header(analysis_ready=bool(os.getenv("GEMINI_API_KEY")), review_ready=False, retrieval_label=None, storage_ready=vercel_storage.storage_configured())
-            st.error("Admin sign-in is not configured. Add ADMIN_PASSWORD as a private Vercel environment secret with at least 12 characters before serving the app.")
-            st.stop()
-        st.sidebar.warning("Local session mode: admin sign-in is not configured.")
-        return
-    render_brand_header(analysis_ready=bool(os.getenv("GEMINI_API_KEY")), review_ready=False, retrieval_label=None, storage_ready=vercel_storage.storage_configured())
-    st.markdown("### Sign in to your YearLens workspace")
-    st.caption("Private admin access for your saved records, plans, and reports.")
-    notice = st.session_state.pop("auth_notice", None)
-    if notice:
-        st.warning(notice)
-    with st.form("yearlens_admin_login"):
-        username = st.text_input("Admin ID", value="admin", autocomplete="username")
-        password = st.text_input("Password", type="password", autocomplete="current-password")
-        submitted = st.form_submit_button("Sign in", type="primary")
-    if submitted:
-        if authenticate(username, password):
-            st.session_state["yearlens_admin_session"] = {"login_at": time.time()}
-            st.rerun()
-        st.error("The admin ID or password is incorrect.")
-    st.stop()
-
-
-require_admin()
-st.sidebar.caption(f"Private Vercel Blob storage: {'configured' if vercel_storage.storage_configured() else 'session only'}")
+is_vercel_deployment = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+saved_storage_available = not is_vercel_deployment and vercel_storage.storage_configured()
+if is_vercel_deployment:
+    st.sidebar.caption("Public deployment · session-only storage")
+else:
+    st.sidebar.caption(f"Private Vercel Blob storage: {'configured' if saved_storage_available else 'session only'}")
 
 
 class RestoredUpload:
@@ -98,7 +62,6 @@ class RestoredUpload:
         return self._content
 
 
-saved_storage_available = vercel_storage.storage_configured()
 if saved_storage_available:
     try:
         with st.sidebar.expander("Restore saved data"):
@@ -180,7 +143,7 @@ render_brand_header(
     analysis_ready=analysis_ready,
     review_ready=review_ready,
     retrieval_label=st.session_state.get("index_mode_label"),
-    storage_ready=vercel_storage.storage_configured(),
+    storage_ready=saved_storage_available,
 )
 
 with st.expander("Add your records", expanded=not bool(st.session_state.get("records"))):
